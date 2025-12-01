@@ -1,0 +1,25 @@
+{
+  "provider": "apple_pay",
+  "data": {
+    "merchantIdentifier": "merchant.com.ech.jewtube",
+    "displayName": "JewTube",
+    "supportedNetworks": ["amex", "discover", "masterCard", "visa"],
+    "merchantCapabilities": ["3DS", "debit", "credit"],
+    "paymentSummaryItems": [
+      {
+        "label": "Example Item",
+        "amount": "10.00"
+      }
+    ],
+    "currencyCode": "MXN",
+    "countryCode": "MX",
+    "tokenizationSpecification": {
+      "type": "PAYMENT_GATEWAY",
+      "parameters": {
+        "gateway": "stripe",
+        "stripe:version": "2022-08-27",
+        "stripe:publishableKey": "pk_test_51PJT9ZIPT6obHC3cRpwaGyPEnUPkEbjSoTizRJrHioEPZ1OrkHZDq2QIIl6nMkuFnQsZkT6nqBwefYZZZl9R8k0b00vwM0NBB5"
+      }
+    }
+  }
+}

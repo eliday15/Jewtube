@@ -1,0 +1,39 @@
+# AWS S3 Upload Flutter Package
+
+# Dart/Flutter
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+pubspec.lock
+
+# IntelliJ/Android Studio
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# VS Code
+.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+
+# Code coverage
+coverage/
+*.lcov
+
+# Logs
+*.log
+
+# Test related
+.test_coverage.dart

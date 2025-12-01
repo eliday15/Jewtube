@@ -1,0 +1,283 @@
+================================================================================
+SUBSCRIBER COUNT & VIDEO VIEW COUNT DISPLAY LOGIC
+================================================================================
+
+1. SUBSCRIBER COUNT FLOW
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ USER VISITS CHANNEL OR VIDEO PAGE                                          │
+└────────────────────────────────┬────────────────────────────────────────────┘
+                                 │
+                ┌────────────────┴────────────────┐
+                │                                 │
+                ▼                                 ▼
+        ChannelController::show()      VideoController::watch()
+        - Get PlatformChannel          - Get PlatformVideo
+        - Get videos                   - Get PlatformChannel via relationship
+                │                       - Increment view_count
+                └────────────────┬──────────────────────┘
+                                 │
+                        Pass to View Template
+                                 │
+                    ┌────────────┴────────────┐
+                    │                         │
+        channel.blade.php           watch.blade.php
+        (Channel Page)              (Video Page)
+                    │                         │
+        ┌───────────┴───────────┐            │
+        │                       │            │
+Line 41: {{ $channel->        Line 97: {{ $channel->
+getSubscriberCount() }}       getSubscriberCount() }}
+        │                       │            │
+        └───────────┬───────────┘            │
+                    │                        │
+                    └────────────┬───────────┘
+                                 │
+                                 ▼
+                  MODEL METHOD: getSubscriberCount()
+                  File: app/Models/PlatformChannel.php
+                  Lines 147-152 (or with new logic)
+                                 │
+                    ┌────────────┴────────────┐
+                    │                         │
+        Count Real Subscriptions       Get fake_subscribers
+        from subscriptions table       from database field
+        $realCount = count              $fakeCount = value
+                    │                         │
+                    └────────────┬────────────┘
+                                 │
+                    Calculate Total = $realCount + $fakeCount
+                                 │
+                    [NEW LOGIC] IF total < 100:
+                                 │
+                ┌────────────────┴────────────────┐
+                │                                 │
+                ▼                                 ▼
+            YES (< 100)                       NO (>= 100)
+            Use CRC32 seed                    Return actual
+            Generate mt_rand(500,1000)        total count
+                │                                 │
+                └────────────────┬────────────────┘
+                                 │
+                        Return final count
+                                 │
+                View formats with number_format()
+                                 │
+                Display: "{{ count }} subscribers"
+
+
+2. VIDEO VIEW COUNT FLOW
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ USER VISITS VIDEO WATCH PAGE                                              │
+└────────────────────────────────┬────────────────────────────────────────────┘
+                                 │
+                        VideoController::watch()
+                        - Get PlatformVideo
+                        - Increment view_count (IMPORTANT!)
+                        - Get related videos
+                                 │
+                        Pass to watch.blade.php
+                        (Video Watch Page)
+                                 │
+        Line 29: {{ $video->getFormattedViews() }} views
+                                 │
+              View calls getFormattedViews() method
+              File: app/Models/PlatformVideo.php
+              Lines 224-235
+                                 │
+                    ┌────────────┴────────────┐
+                    │                         │
+                    ▼                         ▼
+    Call getViews()          Format for display
+    (Lines 207-210)          - If >= 1M: "1.2M"
+                             - If >= 1K: "1.2K"
+         ↓                    - Else: "523"
+    Read view_count                 │
+    from database            Return formatted
+         │                   "123K views"
+         │                         │
+    [NEW LOGIC]             Display in template
+    IF view_count < 100:
+         │
+    ┌────┴────┐
+    │          │
+    YES (<100) NO (>=100)
+    │          │
+    Use CRC32  Return
+    seed       actual
+    Generate   count
+    mt_rand    │
+    (500,1000) │
+    │          │
+    └────┬─────┘
+         │
+    Return final count
+
+
+3. DISPLAY LOCATIONS IN VIEWS
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                     SUBSCRIBER COUNT DISPLAYS                              │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ File: channel.blade.php                                                     │
+│ Line: 41                                                                    │
+│ Display: "{{ number_format($channel->getSubscriberCount()) }} subscribers"  │
+│ Context: Channel page header section                                        │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ File: watch.blade.php                                                       │
+│ Line: 97                                                                    │
+│ Display: "{{ number_format($channel->getSubscriberCount()) }} subscribers"  │
+│ Context: Video page, channel info section                                   │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                     VIDEO VIEW COUNT DISPLAYS                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ File: watch.blade.php                                                       │
+│ Line: 29                                                                    │
+│ Display: "{{ $video->getFormattedViews() }} views"                          │
+│ Context: Video page header, stats section                                   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ File: channel.blade.php                                                     │
+│ Line: 132 (in video grid)                                                   │
+│ Display: "{{ $video->getFormattedViews() }} views"                          │
+│ Context: Channel page, each video card                                      │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ File: partials/video-list.blade.php                                         │
+│ Line: 66 (in loop for each video)                                           │
+│ Display: "{{ $video->getFormattedViews() }} views"                          │
+│ Context: Reusable partial for all video lists                               │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+4. DATABASE SCHEMA
+================================================================================
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PLATFORM_CHANNELS TABLE                                                     │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Column: subscriber_count                                                    │
+│ Type: integer                                                               │
+│ Default: 0                                                                  │
+│ Purpose: Real count of subscriptions (NOT USED CURRENTLY)                   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Column: fake_subscribers  [KEY FIELD]                                       │
+│ Type: integer                                                               │
+│ Default: 0                                                                  │
+│ Purpose: Fake subscribers to add to real count                              │
+│ Comment: "For display purposes"                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PLATFORM_VIDEOS TABLE                                                       │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Column: view_count  [KEY FIELD]                                             │
+│ Type: bigInteger                                                            │
+│ Default: 0                                                                  │
+│ Purpose: Real count of video views                                          │
+│ Note: Incremented on each video page visit                                  │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Column: random_seed                                                         │
+│ Type: integer (nullable)                                                    │
+│ Default: null                                                               │
+│ Purpose: For shuffling/seeding (available for use)                          │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ Column: fake_views  [DOES NOT EXIST]                                        │
+│ Status: NOT IMPLEMENTED (using on-the-fly generation instead)               │
+│ Purpose: Would store fake views like fake_subscribers                       │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+
+5. RELATIONSHIP REFERENCES
+================================================================================
+
+PlatformChannel
+├── Relationship: subscriptions()
+│   └── Counts entries from subscriptions table
+│   └── Used in getSubscriberCount(): $this->subscriptions()->count()
+└── Database field: fake_subscribers
+    └── Added to real count in getSubscriberCount()
+
+PlatformVideo
+├── Relationship: channel()
+│   └── Get associated PlatformChannel
+│   └── Used in VideoController to pass channel to view
+└── Database field: view_count
+    └── Incremented in VideoController::watch()
+    └── Read in getViews()
+
+
+6. IMPLEMENTATION COMPARISON
+================================================================================
+
+                  CURRENT                      PROPOSED
+                  ─────────────────────────    ─────────────────────────────
+PlatformChannel:
+getSubscriberCount()  Returns:                Returns:
+                      realCount +             if < 100: random(500-1000)
+                      fakeCount               else: realCount + fakeCount
+                      
+                      ❌ No < 100 check      ✅ Checks < 100
+                      ❌ No random gen       ✅ Generates random seeded
+
+PlatformVideo:
+getViews()           Returns:                Returns:
+                      view_count (raw)        if < 100: random(500-1000)
+                                             else: view_count (raw)
+                      
+                      ❌ No < 100 check      ✅ Checks < 100
+                      ❌ No random gen       ✅ Generates random seeded
+
+Matches Firebase:
+Channel::getSubscriberCount()  ✅ Uses === 0  Extended to < 100
+Video::getViewsCount()         ✅ Uses === 0  Extended to < 100
+
+
+7. SEEDED RANDOM CONSISTENCY
+================================================================================
+
+Same Channel/Video Shows Same Fake Number Across Reloads:
+
+Channel #5
+├─ Load 1: CRC32(5) = seed → mt_rand(500,1000) = 742 → "742 subscribers"
+├─ Load 2: CRC32(5) = seed → mt_rand(500,1000) = 742 → "742 subscribers" ✓
+├─ Load 3: CRC32(5) = seed → mt_rand(500,1000) = 742 → "742 subscribers" ✓
+└─ Consistent! Same number every time
+
+Channel #8
+├─ Load 1: CRC32(8) = different_seed → mt_rand(500,1000) = 891 → "891 sub"
+└─ Different channel = different number
+
+Video #123
+├─ Load 1: CRC32(123) = seed → mt_rand(500,1000) = 567 → "567 views"
+├─ Load 2: CRC32(123) = seed → mt_rand(500,1000) = 567 → "567 views" ✓
+└─ Consistent!
+
+
+8. FILES TO MODIFY
+================================================================================
+
+To Implement:
+─────────────
+✓ app/Models/PlatformChannel.php (Line 147-152)
+  └─ Update getSubscriberCount() method
+
+✓ app/Models/PlatformVideo.php (Line 207-218)
+  └─ Update getViews() method
+
+No Changes Needed (Use Model Methods Automatically):
+──────────────────────────────────────────────────
+○ resources/views/platform/channel.blade.php (Line 41, 132)
+○ resources/views/platform/watch.blade.php (Line 29, 97)
+○ resources/views/platform/partials/video-list.blade.php (Line 66)
+○ app/Http/Controllers/Platform/ChannelController.php
+○ app/Http/Controllers/Platform/VideoController.php
+
+Optional Database Changes:
+──────────────────────────
+○ Add fake_views column to platform_videos (NOT RECOMMENDED - use on-the-fly)
+

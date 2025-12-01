@@ -1,0 +1,48 @@
+{
+    "listeners": {
+        "*:8000": {
+            "pass": "routes"
+        }
+    },
+    "routes": [
+        {
+            "match": {
+                "uri": "!/index.php"
+            },
+            "action": {
+                "share": "/var/www/html/public$uri",
+                "fallback": {
+                    "pass": "applications/laravel"
+                }
+            }
+        }
+    ],
+    "applications": {
+        "laravel": {
+            "type": "php",
+            "root": "/var/www/html/public/",
+            "script": "index.php",
+            "limits": {
+                "timeout": 3600,
+                "requests": 5000
+            },
+            "options": {
+                "admin": {
+                    "max_execution_time": "3600",
+                    "max_input_time": "3600",
+                    "memory_limit": "2G",
+                    "post_max_size": "2G",
+                    "upload_max_filesize": "2G"
+                }
+            }
+        }
+    },
+    "settings": {
+        "http": {
+            "body_read_timeout": 3600,
+            "send_timeout": 3600,
+            "idle_timeout": 180,
+            "max_body_size": 2147483648
+        }
+    }
+}

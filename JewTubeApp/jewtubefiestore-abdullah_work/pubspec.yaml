@@ -1,0 +1,123 @@
+name: jewtubefirestore
+description: A new Flutter project.
+
+publish_to: "none" # Remove this line if you wish to publish to pub.dev
+
+# version: 2.1.4+29
+# iOS
+version: 3.6.59+59
+
+environment:
+  sdk: '>=3.1.5 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_downloader: ^1.11.8
+  fluttericon: ^2.0.0
+  fluttertoast: ^8.0.8
+  share_plus: ^11.0.0
+
+  liquid_progress_indicator: ^0.4.0
+  get_it: ^8.0.0
+  cached_network_image: ^3.1.0+1
+  file_picker: ^10.1.2
+  path_provider: ^2.1.5
+  device_info_plus: ^9.0.3
+  permission_handler: ^11.0.0
+  provider: ^6.0.1
+  firebase_auth: ^5.3.1
+  firebase_core: ^3.6.0
+  firebase_messaging: any
+  # firebase_dynamic_links: ^6.0.8  # REMOVED - Migrated to app_links (Firebase deprecating Aug 2025)
+  # cloud_firestore: ^5.4.4  # REMOVED - Migrated to MySQL + REST API (Laravel backend)
+  html: ^0.15.0
+  flutter_image_compress: ^2.0.4
+  crypto: ^3.0.1
+  jiffy: ^6.3.1
+  flutter_spinkit: ^5.1.0
+  pip_view: ^0.9.6-nullsafety
+  cupertino_icons: ^1.0.4
+  flutter_video_info: ^1.3.1
+  lottie: ^3.1.0
+  # paginate_firestore:  # REMOVED - Migrated to REST API with manual pagination
+  #   git:
+  #     url: https://github.com/abdullah432/paginate_firestore.git
+  #     ref: master
+  url_launcher: ^6.1.10
+  miniplayer: ^1.0.1
+  shared_preferences: ^2.0.15
+  carousel_slider: ^5.0.0
+  social_login_buttons: ^1.0.7
+  google_sign_in: ^6.1.0
+  sign_in_with_apple: ^7.0.1
+  awesome_notifications: ^0.10.1
+  easy_refresh: any
+  wechat_assets_picker: ^9.8.0
+  connectivity_plus: ^6.0.5
+  wakelock_plus: ^1.3.2
+  aws_s3_upload:
+    path: ../aws_s3_upload
+  better_player:
+    path: ../betterplayer
+  flutter_in_app_pip: ^1.7.4
+  algolia:
+    path: ../algolia
+  firebase_crashlytics: ^4.1.3
+  flutter_localizations:
+    sdk: flutter
+  intl: any
+  intl_translation: ^0.20.0
+  intl_utils: ^2.8.7
+  image_picker: ^1.1.2
+  palette_generator: ^0.3.3+4
+  mime: ^2.0.0
+  flutter_easy_dialogs: ^4.0.3
+  encrypt: ^5.0.3
+  in_app_purchase: ^3.2.0
+  flutter_stripe: ^11.5.0
+  pay: ^3.1.0
+  gallery_picker:
+    git:
+      url: https://github.com/ProIEZRush1/gallery_picker.git
+  video_thumbnail:
+    git:
+      url: https://github.com/Shahidbangash/video_thumbnail.git
+      ref: master
+  flutter_web_auth_2: ^4.1.0
+  app_links: ^6.4.0
+  dio: ^5.8.0+1
+  open_file: ^3.5.10
+  visibility_detector: ^0.4.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+dependency_overrides:
+  http: ^0.13.0
+  win32: ^5.0.2
+  photo_gallery:
+    git:
+      url: https://github.com/ProIEZRush1/photo_gallery.git
+  flutter_localization:
+    git:
+      url: https://github.com/channdara/flutter_localization
+      ref: feature/try-update-intl
+  intl: ^0.20.0
+  video_thumbnail:
+    git:
+      url: https://github.com/Shahidbangash/video_thumbnail.git
+      ref: master
+
+flutter_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/logo.jpg"
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
+    - assets/gif/spinner.gif
+    - assets/google_pay.json
+    - assets/apple_pay.json

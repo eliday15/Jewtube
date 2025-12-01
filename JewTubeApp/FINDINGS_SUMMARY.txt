@@ -1,0 +1,172 @@
+================================================================================
+COMMENT VISIBILITY INVESTIGATION - FINDINGS SUMMARY
+================================================================================
+
+INVESTIGATION DATE: 2025-11-04
+ISSUE: Approved comments on watch/7885 don't appear, users don't see pending comments with badge
+
+================================================================================
+ROOT CAUSE
+================================================================================
+
+A DUAL-SYSTEM ARCHITECTURE WITH NO SYNCHRONIZATION:
+
+1. FIRESTORE (Original system)
+   - Stores comments with status field: 'underreview' | 'approved' | 'rejected'
+   - Used for: Comment creation, approval, likes, dislikes
+   - Handles: CommentController, CommentModerationController
+
+2. MYSQL (New system - incomplete)
+   - Stores comments with is_approved boolean: true/false
+   - Used for: Comment display/queries only
+   - Handles: VideoController
+
+PROBLEM: Comments are created/approved in Firestore but VideoController queries MySQL
+         where the comments never reach.
+
+================================================================================
+THE FOUR BUGS
+================================================================================
+
+BUG #1: Comments Not Created in MySQL
+  Location: CommentController::store() (Line 47-49)
+  Issue: Saves to Firestore only, doesn't create MySQL record
+  Result: MySQL PlatformComment table remains empty
+
+BUG #2: Approvals Don't Sync to MySQL
+  Location: CommentModerationController::approve() (Line 106-107)
+  Issue: Updates Firestore status only, doesn't update MySQL is_approved
+  Result: Approved comments invisible to VideoController
+
+BUG #3: VideoController Queries Wrong Database
+  Location: VideoController::watch() (Line 56-60, 66-71)
+  Issue: Queries MySQL is_approved=true for comments that don't exist in MySQL
+  Result: Query returns zero results
+
+BUG #4: Frontend Expects Wrong Field
+  Location: watch.blade.php (Line 207)
+  Issue: Checks $comment->status (string) but gets $comment->is_approved (boolean)
+  Result: Pending approval badge never displays
+
+================================================================================
+SYSTEM ARCHITECTURE MISMATCH
+================================================================================
+
+WHAT GETS SAVED        →  WHERE IT'S SAVED      →  WHAT GETS QUERIED
+────────────────────────────────────────────────────────────────────
+Comment with           Firestore only         VideoController queries
+status='underreview'   (MySQL empty)          MySQL is_approved=true
+
+                                              Result: NOT FOUND
+
+Comment with           Firestore only         VideoController queries
+status='approved'      (MySQL empty)          MySQL is_approved=true
+
+                                              Result: NOT FOUND
+
+
+FIELD MISMATCH:
+───────────────
+
+Firestore:   status (string: 'underreview', 'approved', 'rejected')
+MySQL:       is_approved (boolean: true, false)
+Frontend:    expects status (string) for comparison logic
+
+=============================‌========================================
+DATA FLOW TIMELINE
+================================================================================
+
+T1: User Creates Comment
+   └─ Firestore: Created with status='underreview' ✓
+   └─ MySQL: NEVER CREATED ✗
+
+T2: Admin Approves
+   └─ Firestore: Updated to status='approved' ✓
+   └─ MySQL: STILL DOESN'T EXIST ✗
+
+T3: User Visits Watch Page
+   └─ VideoController queries MySQL is_approved=true
+   └─ Result: 0 rows (doesn't exist!)
+   └─ Comments NOT DISPLAYED ✗
+
+================================================================================
+AFFECTED FUNCTIONALITY
+================================================================================
+
+✗ Approved comments don't appear on watch page
+✗ Users can't see their own pending comments (no badge)
+✗ Comment likes/dislikes don't work (MySQL empty)
+✗ Comment count displays 0 even if comments exist in Firestore
+✗ Like/dislike buttons missing from pending comments (would work on approved)
+
+================================================================================
+CODE LOCATIONS
+================================================================================
+
+Models:
+  - /Users/ech/Documents/Programacion/Jewtube/JewTubePanel/app/Models/Comment.php (Firestore)
+  - /Users/ech/Documents/Programacion/Jewtube/JewTubePanel/app/Models/PlatformComment.php (MySQL)
+
+Comment Creation:
+  - /Users/ech/Documents/Programacion/Jewtube/JewTubePanel/app/Http/Controllers/Platform/CommentController.php (Line 14-75)
+
+Comment Approval:
+  - /Users/ech/Documents/Programacion/Jewtube/JewTubePanel/app/Http/Controllers/Web/CommentModerationController.php (Line 97-147)
+
+Comment Display:
+  - /Users/ech/Documents/Programacion/Jewtube/JewTubePanel/app/Http/Controllers/Platform/VideoController.php (Line 56-77)
+
+Frontend Display:
+  - /Users/ech/Documents/Programacion/Jewtube/JewTubePanel/resources/views/platform/watch.blade.php (Line 149-289)
+
+Database:
+  - /Users/ech/Documents/Programacion/Jewtube/JewTubePanel/database/migrations/2025_10_30_214928_create_platform_comments_table.php
+
+================================================================================
+RECOMMENDED SOLUTIONS (Choose One)
+================================================================================
+
+OPTION A: Use Firestore for Display (RECOMMENDED)
+──────────────────────────────────────
+  1. Update VideoController to query Firestore Comment model
+  2. Use status='approved' filter instead of is_approved=true
+  3. Keep MySQL PlatformComment table for future use
+  Pros: Least invasive, comments stay in source system
+  Cons: Keeps dual system (can be cleaned up later)
+
+OPTION B: Sync MySQL on Every Operation
+──────────────────────────────────────
+  1. Update CommentController to create MySQL records
+  2. Update CommentModerationController to update MySQL on approval
+  3. Keep VideoController querying MySQL
+  Pros: Maintains MySQL as cache
+  Cons: More code to maintain synchronization
+
+OPTION C: Remove MySQL PlatformComment Entirely
+──────────────────────────────────────
+  1. Delete PlatformComment model and table
+  2. Update VideoController to query Firestore
+  3. Update all migrations
+  Pros: Single source of truth
+  Cons: Bigger refactor, might affect other features
+
+================================================================================
+PRIORITY
+================================================================================
+
+HIGH - Blocks core comment feature on web platform
+- Approved comments invisible
+- Pending comment visibility broken
+- Like/dislike system broken
+- Comment count incorrect
+
+================================================================================
+RELATED DOCUMENTATION
+================================================================================
+
+- COMMENT_VISIBILITY_ANALYSIS.md (detailed analysis)
+- COMMENT_VISIBILITY_QUICK_REFERENCE.md (quick lookup)
+- COMMENT_SYSTEM_ARCHITECTURE_DIAGRAM.md (visual diagrams)
+- COMMENT_SYSTEM_ANALYSIS.md (original implementation notes)
+
+================================================================================

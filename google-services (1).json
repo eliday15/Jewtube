@@ -1,0 +1,107 @@
+{
+  "project_info": {
+    "project_number": "332134512918",
+    "firebase_url": "https://jewtube-77fb7-default-rtdb.firebaseio.com",
+    "project_id": "jewtube-77fb7",
+    "storage_bucket": "jewtube-77fb7.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:332134512918:android:2e2fb663b9b205848b7837",
+        "android_client_info": {
+          "package_name": "com.jew.jewtubefiestore"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "332134512918-g2n0ehfhl031j7o1nniakaftfjpldcaj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCkoHhzHhRrAdzBq4VOq0eqpALy55PQszE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "332134512918-g2n0ehfhl031j7o1nniakaftfjpldcaj.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "332134512918-30rolh2ebknoa181aoflaf77bg9sq0dh.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.videoapp.jewtube"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:332134512918:android:427e13718cfec7e48b7837",
+        "android_client_info": {
+          "package_name": "com.sevensynco.jewtube"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "332134512918-jrrq03i8adrdck16t9fssshidd2f7mhe.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sevensynco.jewtube",
+            "certificate_hash": "466c76d78743aa11c4d3cac2d2d8d0b9ced375c6"
+          }
+        },
+        {
+          "client_id": "332134512918-som98if9vbnlupd7af8h2i8f5182rb11.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sevensynco.jewtube",
+            "certificate_hash": "cdbec79bfdc2d814c34072e74f4c9e78ab9a0bb5"
+          }
+        },
+        {
+          "client_id": "332134512918-umcsec1fnlkgrb8556f4dv16tf9g0r9k.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.sevensynco.jewtube",
+            "certificate_hash": "197e50722f988d492fb961585368c5b93bc53347"
+          }
+        },
+        {
+          "client_id": "332134512918-g2n0ehfhl031j7o1nniakaftfjpldcaj.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCkoHhzHhRrAdzBq4VOq0eqpALy55PQszE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "332134512918-g2n0ehfhl031j7o1nniakaftfjpldcaj.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "332134512918-30rolh2ebknoa181aoflaf77bg9sq0dh.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.videoapp.jewtube"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

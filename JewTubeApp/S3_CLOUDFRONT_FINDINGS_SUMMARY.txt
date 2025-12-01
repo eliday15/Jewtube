@@ -1,0 +1,254 @@
+================================================================================
+S3 AND CLOUDFRONT CONFIGURATION INVESTIGATION - FINDINGS SUMMARY
+================================================================================
+
+INVESTIGATION DATE: 2024
+INVESTIGATOR: Claude Code
+STATUS: COMPLETE
+
+================================================================================
+KEY FINDING: CLOUDFRONT DOMAIN IS CORRECT BUT HARDCODED
+================================================================================
+
+ACTUAL CLOUDFRONT DOMAIN: https://dpaskz9rj5m2w.cloudfront.net
+CONFIGURED IN .ENV:     https://dpaskz9rj5m2w.cloudfront.net (AWS_VIDEOS_CUSTOM_URL)
+HARDCODED IN MODELS:    https://dpaskz9rj5m2w.cloudfront.net (4 locations)
+
+MATCH STATUS: YES - Domain is correct and matches configuration
+
+================================================================================
+CRITICAL ISSUES FOUND
+================================================================================
+
+ISSUE #1: HARDCODED CLOUDFRONT DOMAIN
+  Severity: HIGH
+  Impact:   Making CloudFront domain changes requires updating 4 model files
+  Files:    app/Models/Video.php (line 10)
+           app/Models/Channel.php (line 10)
+           app/Models/Category.php (line 10)
+           app/Models/PlatformVideo.php (lines 159, 166)
+  
+  Fix: Move domain to config/aws.php and reference via config() helper
+
+ISSUE #2: UNUSED ENVIRONMENT VARIABLE
+  Severity: MEDIUM
+  Impact:   AWS_VIDEOS_CUSTOM_URL is defined but never read by application
+  Variable: AWS_VIDEOS_CUSTOM_URL=https://dpaskz9rj5m2w.cloudfront.net
+  Location: .env line 73
+  
+  Fix: Update models to read from env('AWS_VIDEOS_CUSTOM_URL')
+
+ISSUE #3: MISSING AWS_URL CONFIGURATION
+  Severity: MEDIUM
+  Impact:   Storage::disk('s3')->url() returns raw S3 URLs instead of CloudFront
+  Missing:  AWS_URL environment variable not set in .env
+  Effect:   S3Service returns https://jewtube-courses.s3.us-east-2.amazonaws.com/...
+  
+  Fix: Set AWS_URL=https://dpaskz9rj5m2w.cloudfront.net in .env
+
+ISSUE #4: INCONSISTENT URL HANDLING
+  Severity: MEDIUM
+  Impact:   Different models construct URLs differently
+  Problem:  
+    - Video/Channel/Category: Use baseUrl property with pattern construction
+    - PlatformVideo: Hardcodes domain in method body
+    - S3Service: Uses Storage facade (broken without AWS_URL)
+  
+  Fix: Create unified CdnUrlService class for all URL generation
+
+================================================================================
+S3 BUCKET CONFIGURATION
+================================================================================
+
+TWO SEPARATE S3 BUCKETS CONFIGURED:
+
+1. GENERAL BUCKET (jewtube-courses)
+   - Region: us-east-2
+   - Region: us-east-2
+   - Purpose: Courses, general uploads
+   - CloudFront: NO
+   - Credentials: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+
+2. VIDEO BUCKET (video-origin-cdn)
+   - Region: us-west-2
+   - Purpose: Video files, thumbnails, channel avatars
+   - CloudFront: YES - dpaskz9rj5m2w.cloudfront.net
+   - Credentials: AWS_VIDEOS_ACCESS_KEY_ID, AWS_VIDEOS_SECRET_ACCESS_KEY
+   - Custom URL: AWS_VIDEOS_CUSTOM_URL=https://dpaskz9rj5m2w.cloudfront.net
+
+Both use same AWS credentials (same account)
+
+================================================================================
+URL PATTERNS BY CONTENT TYPE
+================================================================================
+
+VIDEOS:
+  Pattern: https://dpaskz9rj5m2w.cloudfront.net/{channelId}/videos/{videoId}.mp4
+  Example: https://dpaskz9rj5m2w.cloudfront.net/ch-abc123/videos/vid-xyz789.mp4
+  Storage: s3_videos bucket (video-origin-cdn)
+
+THUMBNAILS:
+  Pattern: https://dpaskz9rj5m2w.cloudfront.net/{channelId}/thumbnails/{videoId}.png
+  Example: https://dpaskz9rj5m2w.cloudfront.net/ch-abc123/thumbnails/vid-xyz789.png
+  Storage: s3_videos bucket (video-origin-cdn)
+
+CHANNEL AVATARS:
+  Pattern: https://dpaskz9rj5m2w.cloudfront.net/{channelId}/avatar/{channelId}.png
+  Example: https://dpaskz9rj5m2w.cloudfront.net/ch-abc123/avatar/ch-abc123.png
+  Storage: s3_videos bucket (video-origin-cdn)
+
+CHANNEL BANNERS:
+  Pattern: https://dpaskz9rj5m2w.cloudfront.net/{channelId}/banner/{channelId}.png
+  Example: https://dpaskz9rj5m2w.cloudfront.net/ch-abc123/banner/ch-abc123.png
+  Storage: s3_videos bucket (video-origin-cdn)
+
+CATEGORY AVATARS:
+  Pattern: https://dpaskz9rj5m2w.cloudfront.net/categories/avatar/{categoryId}.png
+  Example: https://dpaskz9rj5m2w.cloudfront.net/categories/avatar/cat-def456.png
+  Storage: s3_videos bucket (video-origin-cdn)
+
+================================================================================
+MODELS AND METHODS AFFECTED
+================================================================================
+
+VIDEO MODEL (app/Models/Video.php)
+  - Hardcoded baseUrl: 'https://dpaskz9rj5m2w.cloudfront.net'
+  - Methods: getThumbnailUrl(), getVideoUrl(), getChannelAvatarUrl()
+  - Database: Firebase Firestore (all_videos)
+
+CHANNEL MODEL (app/Models/Channel.php)
+  - Hardcoded baseUrl: 'https://dpaskz9rj5m2w.cloudfront.net'
+  - Methods: getChannelThumbnail(), getBannerImage()
+  - Database: Firebase Firestore (channels)
+
+CATEGORY MODEL (app/Models/Category.php)
+  - Hardcoded baseUrl: 'https://dpaskz9rj5m2w.cloudfront.net'
+  - Methods: getCategoryImageUrl()
+  - Database: Firebase Firestore (categories)
+
+PLATFORM VIDEO MODEL (app/Models/PlatformVideo.php)
+  - Hardcoded domain in methods (lines 159, 166)
+  - Methods: getThumbNail(), getThumbnailUrl()
+  - Database: MySQL (platform_videos table)
+
+================================================================================
+CONFIGURATION FILES INVOLVED
+================================================================================
+
+1. .env
+   - Line 73: AWS_VIDEOS_CUSTOM_URL=https://dpaskz9rj5m2w.cloudfront.net
+   - Video bucket credentials and configuration
+   - Not used by models (they hardcode the domain)
+
+2. config/filesystems.php
+   - s3 disk: General bucket (jewtube-courses)
+   - s3_videos disk: Video bucket with custom_url config
+   - Custom URL config not utilized by models
+
+3. app/Models/Video.php, Channel.php, Category.php
+   - Hardcoded baseUrl property
+   - Should use config('aws.cloudfront_domain') instead
+
+4. app/Models/PlatformVideo.php
+   - Hardcoded domain in URL construction methods
+   - Should use centralized URL helper or config
+
+================================================================================
+VIEWS USING CLOUDFRONT URLS
+================================================================================
+
+platform/partials/video-list.blade.php
+  - Line 6: $video->getThumbnailUrl()
+  - Line 35: $video->getChannelAvatarUrl()
+
+platform/watch.blade.php
+  - Line 15: $video->getThumbnailUrl()
+  - Line 16: $video->getVideoUrl()
+  - Line 80: $channel->getChannelThumbnail()
+
+Other views:
+  - platform/category.blade.php
+  - platform/channel.blade.php
+  - platform/profile/videos.blade.php
+  - platform/profile/index.blade.php
+
+================================================================================
+RECOMMENDATIONS
+================================================================================
+
+PRIORITY 1 - FIX HARDCODED DOMAINS:
+  1. Create config/aws.php with CloudFront domain configuration
+  2. Update Video.php, Channel.php, Category.php constructors
+  3. Update PlatformVideo.php URL methods to use config()
+  4. Test all views render CloudFront URLs
+
+PRIORITY 2 - FIX MISSING CONFIGURATION:
+  1. Set AWS_URL in .env to CloudFront domain
+  2. Or configure S3Service to use custom_url from s3_videos disk
+  3. Verify Storage::disk('s3')->url() returns CloudFront URLs
+
+PRIORITY 3 - CENTRALIZE URL GENERATION:
+  1. Create app/Services/CdnUrlService.php
+  2. Move all URL pattern logic to this service
+  3. Have models delegate to CdnUrlService
+  4. Provides single source of truth for URL generation
+
+PRIORITY 4 - DOCUMENT PATTERNS:
+  1. Create URL pattern documentation
+  2. Document S3 folder structure
+  3. Document CloudFront caching strategies
+  4. Create developer guide for adding new content types
+
+================================================================================
+VERIFICATION STEPS
+================================================================================
+
+To verify CloudFront is working correctly:
+
+1. BROWSER NETWORK TAB:
+   - Open browser DevTools (F12)
+   - Go to Network tab
+   - Visit a video page
+   - Look for requests to dpaskz9rj5m2w.cloudfront.net
+   - Should see CloudFront in Server field
+
+2. AWS CONSOLE:
+   - Go to CloudFront distributions
+   - Find dpaskz9rj5m2w distribution
+   - Check cache statistics and hit ratio
+   - Monitor for 4xx/5xx errors
+
+3. VIDEO PLAYER:
+   - Right-click video, Inspect Element
+   - Check <source> tag src attribute
+   - Should be: https://dpaskz9rj5m2w.cloudfront.net/...
+
+4. IMAGE TAGS:
+   - Inspect thumbnail img tags
+   - Should have src: https://dpaskz9rj5m2w.cloudfront.net/...
+   - Check Response headers for CloudFront cache info
+
+================================================================================
+CONCLUSION
+================================================================================
+
+STATUS: WORKING BUT NEEDS REFACTORING
+
+The CloudFront domain (dpaskz9rj5m2w.cloudfront.net) is CORRECT and MATCHES
+the .env configuration. However, the implementation is PROBLEMATIC because:
+
+1. Domain is hardcoded in 4 model files instead of using config/environment
+2. Environment variable AWS_VIDEOS_CUSTOM_URL is defined but never used
+3. Different parts of codebase handle URLs inconsistently
+4. No centralized URL generation service
+
+The system is FUNCTIONAL for current use but will be DIFFICULT TO MAINTAIN
+if the CloudFront domain needs to change or if new content types need URLs.
+
+RECOMMENDED NEXT STEPS:
+- Create centralized URL configuration
+- Refactor models to use config/service layer
+- Document URL patterns and S3 structure
+- Add URL generation tests
+
+================================================================================

@@ -1,0 +1,34 @@
+# Firebase Functions - Converter Server
+# Node.js dependencies
+node_modules/
+
+# Environment files
+.env
+.env.*
+!.env.example
+*.local
+
+# Firebase configuration
+.firebaserc
+firebase-debug.log
+firebase-debug.*.log
+.firebase/
+
+# Logs
+*.log
+npm-debug.log*
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+lib/
+dist/
+
+# Test coverage
+coverage/

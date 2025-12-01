@@ -1,0 +1,1 @@
+php -c php.ini artisan serve --port=8081

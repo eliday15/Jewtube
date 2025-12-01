@@ -1,0 +1,130 @@
+/* General */
+body {
+    font-family: 'Inter', Arial, sans-serif;
+    background-color: #f4f6f9; /* Fondo gris claro */
+    color: #333333; /* Texto oscuro */
+}
+
+/* Sidebar */
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh; /* Altura completa de la ventana */
+    overflow-y: auto; /* Permitir scroll si el contenido excede la altura */
+    width: 250px; /* Ancho fijo */
+    background-color: #343a40; /* Asegura que mantenga el fondo oscuro */
+    color: #ffffff; /* Color del texto */
+    z-index: 1000; /* Asegúrate de que esté encima del contenido principal */
+}
+
+.sidebar h4 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #ecf0f1;
+}
+
+.sidebar-link {
+    font-size: 16px;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.sidebar-link:hover {
+    background-color: #34495e;
+    transform: translateX(5px);
+}
+
+.sidebar-link.active {
+    background-color: #2980b9;
+}
+
+/* Topbar */
+.topbar {
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    background-color: #ffffff;
+    border-radius: 8px;
+}
+
+.topbar h5 {
+    font-weight: 600;
+    font-size: 22px;
+    color: #2c3e50;
+}
+
+.profile-icon {
+    transition: transform 0.3s ease, color 0.3s ease;
+    color: #3498db;
+}
+
+.profile-icon:hover {
+    transform: scale(1.1);
+    color: #2980b9;
+}
+
+/* Contenedor principal */
+.content {
+    margin-left: 250px; /* El mismo ancho del sidebar */
+    padding: 20px;
+    width: calc(100% - 250px); /* Ajustar el ancho restante */
+    overflow-y: auto; /* Scroll independiente */
+}
+
+/* Cards */
+.stat-card {
+    background-color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.stat-card h5 {
+    color: #7f8c8d; /* Texto gris suave */
+    font-size: 16px;
+    margin-bottom: 10px;
+}
+
+.stat-card p {
+    font-size: 28px;
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+/* Recent Activity */
+.recent-activity .card-header {
+    background-color: #3498db;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.recent-activity li {
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.recent-activity li:hover {
+    background-color: #f1f8ff;
+    transform: translateX(5px);
+    cursor: pointer;
+}
+
+/* Smooth transitions */
+a, button, i, .stat-card, .recent-activity li {
+    transition: all 0.3s ease;
+}
+
+/* Hover effects for interactive elements */
+a:hover, button:hover {
+    color: #3498db;
+    text-decoration: none;
+}
+
+/* Box Shadow Elevation */
+.shadow-sm {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
+}
